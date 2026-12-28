@@ -23,7 +23,7 @@ metadata:
     After you finish, download and sign your letter. Then send it to your landlord or property manager by email, mail or tenant portal. Keep a copy for your records.
   
   maturity: production
-  estimated_completion_minutes: 10
+  estimated_completion_minutes: 15
   estimated_completion_delta: 4
   LIST_topics: 
     - "HO-00-00-00-00"
@@ -106,7 +106,9 @@ code: |
   nav.set_section("about_you")
   request_subject
   difficulties
-  if difficulties["lifting"]:
+  if difficulties == 'other':
+    other_difficulty_description
+  if difficulties == 'lifting':
     weight
   users.gather()
   set_parts(subtitle=str(users))
@@ -169,7 +171,7 @@ subquestion: |
 
   Please note: This is **not** a court form. You will send the letter to your landlord, not the courts.
   
-  <i class="fas fa-clock fa-2x"></i> It may take you about 10 minutes to complete this.
+  <i class="fas fa-clock fa-2x"></i> It may take you about 15 minutes to complete this.
   
   <i class="fas fa-circle-info fa-2x"></i> It is free to use this program. This site is not a lawyer. Visit our [VTLawHelp.org website](https://vtlawhelp.org/reasonable-accommodations-or-modifications) for more information about reasonable accommodations in housing.
   
@@ -358,6 +360,13 @@ fields:
       - working: working
       - lifting objects: lifting
       - other (describe how impaired): other
+---
+id: description of other difficulty
+question: |
+  Describe the other difficulty
+fields:
+  - Use a verb like "driving": other_difficulty_description
+    maxlength: 120
 ---
 id: type of disability
 question: |
@@ -623,18 +632,36 @@ review:
       **Accommodations are for**:
       ${"you" if request_subject == "me" else "for someone in your household"}
 
-  - Edit: difficulties
+  - Edit: 
+    - difficulties
+    - recompute:
+      - weight
+      - other_difficulty_description
     button: |
       **It's hard to do these things:**
 
       % if len(difficulties.true_values()) > 0:
       % for difficulty in difficulties.true_values():
+      % if difficulty == 'caring':
+      - caring for oneself
+      % elif difficulty == 'lifting':
+      - lifting objects
+      % elif difficulty == 'other':
+      - ${ other_difficulty_description.lower() }
+      % else:
       - ${ difficulty }
+      % endif
       % endfor
       % else:
       Nothing selected
       % endif
-
+  - Edit: 
+      - weight
+    button: |
+      % if difficulty == 'lifting':
+      When lifting, have trouble with objects more than ${ weight } pounds
+      % endif
+      
   - note: |
       **What you need**:
   - Edit: 
@@ -711,15 +738,16 @@ columns:
       row_item.name.full() if defined("row_item.name.first") else ""
   - Address: |
       row_item.address.block() if defined("row_item.address.address") else ""
+  - Mailing Address: |
+      row_item.mailing_address.block() if defined("row_item.address.address") else ""
   - Phone number: |
       row_item.phone_number if defined("row_item.phone_number") else ""
-  - Signature: |
-      row_item.signature if defined("row_item.signature") else ""
+  - Email: |
+      row_item.email if defined("row_item.email") else ""
 edit:
   - name.first
   - address.address
   - phone_number
-  - signature
 confirm: True
 ---
 table: landlords.table
