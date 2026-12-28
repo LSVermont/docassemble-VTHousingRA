@@ -144,6 +144,18 @@ code: |
   nav.set_section("get_docs")
   VTHousingRA_download
 ---
+template: intro_vtcourtforms_3_steps
+content: |
+  <div class="border-around-text">
+  
+  <p>This tool can help you complete and download a letter in 3 steps:</p>
+  <ul><li><b>Step 1:</b> Answer simple questions. Your answers will be filled into the letter for you.</li>
+  <li><b>Step 2:</b> Preview the completed letter and edit your answers, if needed.</li>
+  <li><b>Step 3:</b> Download, save, print or email the final letter.</li></ul>
+  
+  <p>You will need to mail, email or deliver the letter on your own. This tool will give you instructions.</p>
+  </div>  
+---
 id: basic questions intro screen
 question: |
   **${interview_short_title}**
@@ -154,6 +166,8 @@ subquestion: |
   <i class="fas fa-file-text fa-2x"></i> This tool helps you write a letter to your landlord or property manager to request a "reasonable accommodation" related to a disability.
 
   You can use this tool if you or someone in your home has a disability and you need a change to rules, policies or services in your housing.
+
+  Please note: This is **not** a court form. You will send the letter to your landlord, not the courts.
   
   <i class="fas fa-clock fa-2x"></i> It may take you about 10 minutes to complete this.
   
@@ -163,7 +177,7 @@ subquestion: |
 
 continue button field: al_intro_screen   
 ---
-id: RFApackage_intro
+id: RA_letter_intro
 continue button field: VTHousingRA_intro
 question: |
   Important to know
@@ -615,18 +629,72 @@ review:
 
       % if len(difficulties.true_values()) > 0:
       % for difficulty in difficulties.true_values():
-      - ${ difficulties_terms[difficulty] }
+      - ${ difficulty }
       % endfor
       % else:
       Nothing selected
       % endif
-  
-  - Edit: is_custom
-    button: |
-      **What you need**:
 
-      # is_bathroom or is_ramp or is_animal or is_parking or is_rent_due or is_custom
-      ${ request_body }
+  - note: |
+      **What you need**:
+  - Edit: 
+      - is_bathroom
+    button: |
+      -  Accessible bathtub or shower: 
+      % if is_bathroom:
+      Yes
+      % else:
+      No
+      % endif
+  - Edit: 
+      - is_ramp
+    button: |
+      - Accessible ramp:
+      % if is_ramp:
+      Yes
+      % else:
+      No
+      % endif
+  - Edit: 
+      - is_animal
+    button: |
+      - Assistance animal:
+      % if is_animal:
+      Yes
+      % else:
+      No
+      % endif
+  - Edit: 
+      - is_parking
+    button: |
+      - Reserved parking space:
+      % if is_parking:
+      Yes
+      % else:
+      No
+      % endif 
+  - Edit: 
+      - is_rent_due
+      - follow up:
+        - duedate_request
+    button: |
+      - Change rent due date:
+      % if is_rent_due:
+      Yes
+      % else:
+      No
+      % endif 
+  - Edit: 
+      - is_custom
+      - follow up:
+        - custom_change          
+    button: |
+      - Another kind of change:
+      % if is_custom:
+      Yes. ${ custom_change } ${ custom_justification } 
+      % else:
+      No
+      % endif 
 ---
 continue button field: users.revisit
 question: |
@@ -668,6 +736,30 @@ confirm: True
 ---
 
 ########################### DOWNLOAD SCREEN ############################
+---
+template: download_screen_instructions
+content: |
+  You have completed all the questions. Your letter is ready to view.
+  
+  Select the "Edit your answers" button to fix any mistakes. Then, **download your letter and the instructions sheet** for the next steps to take. You can also **print them** or **email them** to yourself or someone else, too.
+  
+  Consider:
+  
+  * creating a free account so you can save your answers and come back later. At any time choose "sign up" in the Menu above, or "register" below.
+  
+  * using the Share feature at the bottom of the screen to share a link to your answers with a trusted person. **Important**: If you use the Share feature, that person will be able to see AND change your answers.
+---
+template: download_screen_bottom_instructions
+content: |
+  <h4 style="margin-bottom: 18px;">What do I do next?</h4>
+
+  - Now is the time to download the letter, email or print it, or make a free account to save it.
+  
+  - **This tool does not send your letter to your landlord.** You must do that yourself.
+  
+  - Look at the NEXT STEPS document that you downloaded. Then it tells you the next steps. It tells you where you can get help if you have a question.
+
+  - Reminder: This is not a court form. You will send the letter to your landlord, not the courts.
 ---
 id: download VTHousingRA
 event: VTHousingRA_download
