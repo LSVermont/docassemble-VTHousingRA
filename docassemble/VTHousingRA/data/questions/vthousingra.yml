@@ -10,20 +10,20 @@ features:
 ---
 metadata:
   title: >-
-    Ask landlord for an accommodation due to disability
+    Ask landlord for disability accommodation 
   short title: >-
-    Ask landlord for an accommodation
+    Housing RA letter
   description: |-
     This tool helps a tenant write a letter to a landlord or property manager to request a reasonable accommodation related to a disability.
   can_I_use_this_form: |
-    You can use this form if you or someone in your household has a disability and you need a reasonable accommodation from your landlord or property manager.
+    You can use this form if you or someone in your household has a disability and you need a reasonable accommodation (RA) from your landlord or property manager.
   before_you_start: |
-    Before you start, gather the name and address of your landlord or property manager.
+    Before you start, gather the name and mailing address of your landlord or property manager.
   when_you_are_finished: |
     After you finish, download and sign your letter. Then send it to your landlord or property manager by email, mail or tenant portal. Keep a copy for your records.
   
   maturity: production
-  estimated_completion_minutes: 10
+  estimated_completion_minutes: 15
   estimated_completion_delta: 4
   LIST_topics: 
     - "HO-00-00-00-00"
@@ -92,8 +92,9 @@ code: |
   if disability_exists == False: 
     no_disability
   nav.set_section("request")
-  request_subject
   is_animal
+  if is_bathroom or is_ramp:
+    is_subsidized
   if is_rent_due == True:
     paydate
     duedate_request
@@ -103,13 +104,16 @@ code: |
 
   request_body
   nav.set_section("about_you")
+  request_subject
   difficulties
-  if difficulties["lifting"]:
+  if difficulties == 'other':
+    other_difficulty_description
+  if difficulties == 'lifting':
     weight
   users.gather()
   set_parts(subtitle=str(users))
   users[0].address.address
-  users[0].phone_number
+  users_contact_info
   set_progress(50)
   nav.set_section("about_landlord")
   landlords.gather()
@@ -142,6 +146,18 @@ code: |
   nav.set_section("get_docs")
   VTHousingRA_download
 ---
+template: intro_vtcourtforms_3_steps
+content: |
+  <div class="border-around-text">
+  
+  <p>This tool can help you complete and download a letter in 3 steps:</p>
+  <ul><li><b>Step 1:</b> Answer simple questions. Your answers will be filled into the letter for you.</li>
+  <li><b>Step 2:</b> Preview the completed letter and edit your answers, if needed.</li>
+  <li><b>Step 3:</b> Download, save, print or email the final letter.</li></ul>
+  
+  <p>You will need to mail, email or deliver the letter on your own. This tool will give you instructions.</p>
+  </div>  
+---
 id: basic questions intro screen
 question: |
   **${interview_short_title}**
@@ -149,11 +165,13 @@ subquestion: |
   
   <p>${ intro_vtcourtforms_3_steps }</p>
   
-  <i class="fas fa-file-text fa-2x"></i> This tool helps you write a letter to your landlord or property manager to request a reasonable accommodation related to a disability.
+  <i class="fas fa-file-text fa-2x"></i> This tool helps you write a letter to your landlord or property manager to request a "reasonable accommodation" related to a disability.
 
   You can use this tool if you or someone in your home has a disability and you need a change to rules, policies or services in your housing.
+
+  Please note: This is **not** a court form. You will send the letter to your landlord, not the courts.
   
-  <i class="fas fa-clock fa-2x"></i> It may take you about 10 minutes to complete this.
+  <i class="fas fa-clock fa-2x"></i> It may take you about 15 minutes to complete this.
   
   <i class="fas fa-circle-info fa-2x"></i> It is free to use this program. This site is not a lawyer. Visit our [VTLawHelp.org website](https://vtlawhelp.org/reasonable-accommodations-or-modifications) for more information about reasonable accommodations in housing.
   
@@ -161,12 +179,12 @@ subquestion: |
 
 continue button field: al_intro_screen   
 ---
-id: RFApackage_intro
+id: RA_letter_intro
 continue button field: VTHousingRA_intro
 question: |
   Important to know
 subquestion: |
-  Before you get started, gather the name and address of your landlord or property manager.
+  Before you get started, gather the name and mailing address of your landlord or property manager.
 
   When you are finished, you will need to download the completed letter or email it to yourself. Then you can either:
 
@@ -191,7 +209,9 @@ fields:
 ---
 id: Confirm Purpose
 question: |
-  Do you or someone in your household have a disability and need a housing accommodation?
+  Is this tool right for you?
+subquestion: |
+  Do you or someone in your household have a disability and need a change, "modification" or "accommodation" in your housing? This could be a physical change or a change to rules, policies or services so you can use and enjoy your housing just as someone without a disability would.
 fields:
   - no label: disability_exists
     datatype: yesnoradio
@@ -199,26 +219,18 @@ terms:
   tenant: |
     A tenant is a person who rents their home.
 ---
-id: No Disability Offramp
+id: offramp / kickout
 event: no_disability
 question: | 
   Stop
 subquestion: |
-  This form is only for tenants who need a disability-related housing accommodation. 
+  <i class="fas fa-hand-paper fa-3x" aria-hidden="true"></i>  **Stop.** This tool is only for tenants who need a disability-related housing accommodation. 
   
   If that does not fit your situation, you can exit now.
+
+  To learn more about reasonable accommodations and reasonable modifications in housing, [visit the VTLawHelp website.](https://vtlawhelp.org/reasonable-accommodations-or-modifications)
 buttons: 
   - Exit: exit
----
-id: Use Information
-question: |
-  Are you requesting accommodations for yourself or for a member of your household?
-fields:
-  - Accommodations are for: request_subject
-    input type: radio
-    choices:
-      - me: me
-      - a member of my household: household_member
 ---
 code: |
   if request_subject == "me":
@@ -228,28 +240,20 @@ code: |
 ---
 id: Accommodation requests
 question: |
-  What types of accommodations do you need?
+  What types of change, modification or accommodation do you need?
 fields:
-  - "Accessible shower or bathtub": is_bathroom
+  - "Accessible bathtub or shower": is_bathroom
     datatype: yesno
-  - "Shower": is_shower
-    datatype: yesno
+  - Tub or shower?: shower_or_tub
+    input type: radio
+    choices:
+      - Bathtub: is_tub
+      - Shower stall: is_shower
     show if: is_bathroom
-  - "Bathtub": is_tub
+  - "Accessible ramp": is_ramp
     datatype: yesno
-    show if: is_bathroom
-  - "I live in subsidized housing": is_subsidized
-    datatype: yesnoradio
-    show if: is_bathroom
-  - "Ramp": is_ramp
+  - "Assistance animal (service animal or emotional support animal)": is_animal
     datatype: yesno
-  - "I live in subsidized housing": is_subsidized
-    datatype: yesnoradio
-    show if: is_ramp
-  - "Assistance animal": is_animal
-    datatype: yesno
-    help: |
-      This includes service animals and emotional support animals.
   - "Reserved parking space": is_parking
     datatype: yesno
   - "Change rent due date to a day after my public benefits come in": is_rent_due
@@ -257,17 +261,24 @@ fields:
   - "Something else. (You can describe it in an upcoming screen.)": is_custom
     datatype: yesno
 validation code: |
-  if not (is_animal or is_ramp or is_parking or is_bathroom or is_rent_due or is_custom):
+  if not (is_bathroom or is_ramp or is_animal or is_parking or is_rent_due or is_custom):
     validation_error("Select at least one.")
 ---
-code: |
-  animal_body = "I am requesting permission for an assistance animal to assist with daily living. I understand that our building's rules state a no-pet policy. However, I am requesting that you make a reasonable accommodation in the building's rules to permit an assistance animal in my apartment."
+id: subsidized housing
+question: |
+  Do you live in subsidized housing -- either public housing or have a housing voucher?
+fields:
+  - no label: is_subsidized
+    datatype: yesnoradio
 ---
 code: |
-  parking_body = "I am requesting a reserved parking space closest to my unit. I understand parking is on a first come, first served basis, but due to my limited mobility, I am requesting a reserved parking space closest to my unit."
+  animal_body = "I am requesting permission for an assistance animal"
 ---
 code: |
-  rent_body = f"I am requesting to pay my rent on the { ordinal(duedate_request) } day of the month without being assessed a late fee. I receive my public benefits on the { ordinal(paydate) } day of the month."
+  parking_body = "I am requesting a reserved parking space"
+---
+code: |
+  rent_body = f"I am requesting to pay my rent on a different day"
 ---
 code: |
   request_body = ""
@@ -283,7 +294,7 @@ code: |
 id: Fixed income date
 question: Date for paying rent
 fields: 
-  - "On which day of the month is your rent due now? Enter day of the month as a number.": duedate
+  - "On which day of the month is your rent due now? Enter day of the month as a number. (Just a number, like 15.)": duedate
     datatype: integer
     min: 1
     max: 31
@@ -299,27 +310,37 @@ fields:
 id: Custom request details
 question: Accommodation request
 subquestion: |
-  Describe the change you want in your own words.
+  Describe the change you want in your own words. You can include more than one request. Write complete sentences.
 fields:
-  - "The change I want is": custom_change
+  - "The change you want": custom_change
     input type: area
     help: |
-      Example: Permission to install a doorbell with a strobe.
-      You can include more than one request.
-  - "The reason I need the change is": custom_justification
+      Example: I want permission to install a doorbell with a strobe.
+  - "The reason you need the change": custom_justification
     input type: area
     help: |
       Example: I need this because my child cannot hear the doorbell due to a disability.
-      Write a complete sentence.
+---
+id: who needs the change
+question: |
+  Who needs the change/modification/accommodation(s)?
+fields:
+  - It is for: request_subject
+    input type: radio
+    choices:
+      - me: me
+      - a member of my household: household_member      
 ---
 id: type of disability
 question: |
   Difficulty with activities of daily living
+subquestion: |
+  Which of these are hard ${"for you" if request_subject == "me" else "for that person"} to do?
 fields:
-  - Which of these are hard to do?: difficulties
+  - Check all that apply: difficulties
     datatype: checkboxes
     choices:
-      - caring for yourself: caring
+      - caring for self: caring
       - performing manual tasks: manual
       - walking: walking
       - running: running
@@ -338,7 +359,14 @@ fields:
       - managing stress: stress
       - working: working
       - lifting objects: lifting
-      - other (specify how impaired): other
+      - other (describe how impaired): other
+---
+id: description of other difficulty
+question: |
+  Describe the other difficulty
+fields:
+  - Use a verb like "driving": other_difficulty_description
+    maxlength: 120
 ---
 id: type of disability
 question: |
@@ -348,6 +376,32 @@ fields:
     datatype: integer
     min: 1
     max: 100
+---
+# "!!omap" makes these terms ordered: 
+# their order here will be their same order when shown to users.
+variable name: difficulties_terms
+data: !!omap
+  - caring: "caring for self"
+  - manual: "performing manual tasks"
+  - walking: "walking"
+  - running: "running"
+  - seeing: "seeing"
+  - hearing: "hearing"
+  - speaking: "speaking"
+---
+  #- breathing: breathing
+  #- learning: learning
+  #- relating to others: relating
+  #- sleeping: sleeping
+  #- thinking: thinking
+  #- reading: reading
+  #- writing: writing
+  #- understanding: understanding
+  #- planning: planning
+  #- stress: managing stress
+  #- working: working
+  #- lifting: lifting objects
+  #- other: other
 ---
 #id: custom preview
 #continue button field: custom_preview
@@ -412,6 +466,7 @@ validation code: |
       (not showifdef('users[0].email')) and \
       (not showifdef('users1_work_phone_number'))):
     validation_error(word("You need to provide at least one contact method."), field="users[0].other_contact_method")
+continue button field: users_contact_info
 ---
 id: name of landlord
 sets:
@@ -468,29 +523,78 @@ subquestion: |
   Remember to come back to this window to continue and sign your form.
 continue button field: VTHousingRA_preview_question    
 ---
+id: enable representative signature option
+mandatory: True
+code: |
+  ask_about_representative_signature = True
+---
 id: signature choice
 decoration: file-signature
 question: |
-  Your documents are almost ready
+  Your document is almost ready
 subquestion: |
-  How do you want to sign them?
+  How do you want to sign the letter?
 fields: 
-  - I will sign: signature_choice
+  - "I will sign <span class='visually-hidden'>desktop</span>": signature_choice
     input type: radio
     choices:
-      - On my computer or phone: this_device
+      - On this device: this_device
+      - With a typed signature, like "${ al_typed_signature_prefix }${ slash_s_example_name }": typed_signature
+      - On a phone with my finger: phone
+        help: |
+          % if is_sms_enabled():
+          We can text or share a link with your phone on the next screen. WARNING: This will make your answers and forms visible on that phone.
+          % else:
+          We can share a link with your phone on the next screen. WARNING: This will make your answers and forms visible on that phone.
+          % endif
     show if:
       code: |
-        al_form_requires_digital_signature
-  - I will sign: signature_choice
+        al_form_requires_digital_signature and not (
+          device() and (device().is_mobile or device().is_touch_capable)
+        )
+  - "I will sign <span class='visually-hidden'>mobile</span>": signature_choice
     input type: radio
     choices:
-      - On my computer or phone: this_device
+      - On this device: this_device
+      - With a typed signature, like "${ al_typed_signature_prefix }${ slash_s_example_name }": typed_signature
+    show if:
+      code: |
+        al_form_requires_digital_signature and (
+          device() and (device().is_mobile or device().is_touch_capable)
+        )
+  - "I will sign <span class='visually-hidden'>desktop with print</span>": signature_choice
+    input type: radio
+    choices:
+      - On this device: this_device
+      - With a typed signature, like "${ al_typed_signature_prefix }${ slash_s_example_name }": typed_signature
+      - On the paper with a pen after I print the documents: sign_after_printing
+      - On a phone with my finger: phone
+        help: |
+          % if is_sms_enabled():
+          We can text or share a link with your phone on the next screen. WARNING: This will make your answers and forms visible on that phone.
+          % else:
+          We can share a link with your phone on the next screen. WARNING: This will make your answers and forms visible on that phone.
+
+          % endif
+    show if:
+      code: |
+        not al_form_requires_digital_signature and not (
+          device() and (device().is_mobile or device().is_touch_capable)
+        )
+  - "I will sign <span class='visually-hidden'>mobile with print</span>": signature_choice
+    input type: radio
+    choices:
+      - On this device: this_device
+      - With a typed signature, like "${ al_typed_signature_prefix }${ slash_s_example_name }": typed_signature
       - On the paper with a pen after I print the documents: sign_after_printing
     show if:
       code: |
-        not al_form_requires_digital_signature
-continue button field: saw_signature_choice   
+        not al_form_requires_digital_signature and (
+          device() and (device().is_mobile or device().is_touch_capable)
+        )
+continue button field: saw_signature_choice
+---
+###################### REVIEW SCREEN ######################
 ---
 id: request letter review screen
 event: review_VTHousingRA
@@ -504,24 +608,120 @@ review:
       **About you**
 
       % for item in users:
-        * ${ item }
+      ${ item }
+      
+      ${ item.address.block() }
+      
+      % if defined("users[0].mailing_address.address"):
+      ${ item.mailing_address.block() }
+      % endif
+      
       % endfor
   - Edit: landlords.revisit
     button: |
       **About your landlord or property management company**
 
       % for item in landlords:
-        * ${ item }
+      ${ item }
+
+      ${ item.mailing_address.block() }
+      
       % endfor
   - Edit: request_subject
     button: |
       **Accommodations are for**:
-      ${ request_subject }
-  - Edit: is_custom
+      ${"you" if request_subject == "me" else "for someone in your household"}
+
+  - Edit: 
+    - difficulties
+    - recompute:
+      - weight
+      - other_difficulty_description
     button: |
-      **What you need**:
+      **It's hard to do these things:**
+
+      % if len(difficulties.true_values()) > 0:
+      % for difficulty in difficulties.true_values():
+      % if difficulty == 'caring':
+      - caring for oneself
+      % elif difficulty == 'lifting':
+      - lifting objects
+      % elif difficulty == 'other':
+      - ${ other_difficulty_description.lower() }
+      % else:
+      - ${ difficulty }
+      % endif
+      % endfor
+      % else:
+      Nothing selected
+      % endif
+  - Edit: 
+      - weight
+    button: |
+      % if difficulty == 'lifting':
+      When lifting, have trouble with objects more than ${ weight } pounds
+      % endif
       
-      ${ request_body }
+  - note: |
+      **What you need**:
+  - Edit: 
+      - is_bathroom
+    button: |
+      -  Accessible bathtub or shower: 
+      % if is_bathroom:
+      Yes
+      % else:
+      No
+      % endif
+  - Edit: 
+      - is_ramp
+    button: |
+      - Accessible ramp:
+      % if is_ramp:
+      Yes
+      % else:
+      No
+      % endif
+  - Edit: 
+      - is_animal
+    button: |
+      - Assistance animal:
+      % if is_animal:
+      Yes
+      % else:
+      No
+      % endif
+  - Edit: 
+      - is_parking
+    button: |
+      - Reserved parking space:
+      % if is_parking:
+      Yes
+      % else:
+      No
+      % endif 
+  - Edit: 
+      - is_rent_due
+      - follow up:
+        - duedate_request
+    button: |
+      - Change rent due date:
+      % if is_rent_due:
+      Yes
+      % else:
+      No
+      % endif 
+  - Edit: 
+      - is_custom
+      - follow up:
+        - custom_change          
+    button: |
+      - Another kind of change:
+      % if is_custom:
+      Yes. ${ custom_change } ${ custom_justification } 
+      % else:
+      No
+      % endif 
 ---
 continue button field: users.revisit
 question: |
@@ -538,15 +738,16 @@ columns:
       row_item.name.full() if defined("row_item.name.first") else ""
   - Address: |
       row_item.address.block() if defined("row_item.address.address") else ""
+  - Mailing Address: |
+      row_item.mailing_address.block() if defined("row_item.address.address") else ""
   - Phone number: |
       row_item.phone_number if defined("row_item.phone_number") else ""
-  - Signature: |
-      row_item.signature if defined("row_item.signature") else ""
+  - Email: |
+      row_item.email if defined("row_item.email") else ""
 edit:
   - name.first
   - address.address
   - phone_number
-  - signature
 confirm: True
 ---
 table: landlords.table
@@ -560,6 +761,33 @@ edit:
   - name.first
   - mailing_address.address
 confirm: True
+---
+
+########################### DOWNLOAD SCREEN ############################
+---
+template: download_screen_instructions
+content: |
+  You have completed all the questions. Your letter is ready to view.
+  
+  Select the "Edit your answers" button to fix any mistakes. Then, **download your letter and the instructions sheet** for the next steps to take. You can also **print them** or **email them** to yourself or someone else, too.
+  
+  Consider:
+  
+  * creating a free account so you can save your answers and come back later. At any time choose "sign up" in the Menu above, or "register" below.
+  
+  * using the Share feature at the bottom of the screen to share a link to your answers with a trusted person. **Important**: If you use the Share feature, that person will be able to see AND change your answers.
+---
+template: download_screen_bottom_instructions
+content: |
+  <h4 style="margin-bottom: 18px;">What do I do next?</h4>
+
+  - Now is the time to download the letter, email or print it, or make a free account to save it.
+  
+  - **This tool does not send your letter to your landlord.** You must do that yourself.
+  
+  - Look at the NEXT STEPS document that you downloaded. Then it tells you the next steps. It tells you where you can get help if you have a question.
+
+  - Reminder: This is not a court form. You will send the letter to your landlord, not the courts.
 ---
 id: download VTHousingRA
 event: VTHousingRA_download
