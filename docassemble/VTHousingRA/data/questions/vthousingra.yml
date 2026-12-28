@@ -186,7 +186,7 @@ question: |
 subquestion: |
   Before you get started, gather the name and mailing address of your landlord or property manager.
 
-  When you are finished, you will need to download the completed letter or email it to yourself. Then you can either:
+  When you are finished, you will need to download the completed letter, print it or email it to yourself. Then you can either:
 
   - attach the letter to an email to your landlord or property management company, or
   - print and mail the letter to your landlord or property management company, or
@@ -323,7 +323,7 @@ fields:
 ---
 id: who needs the change
 question: |
-  Who needs the change/modification/accommodation(s)?
+  Who needs the change / modification / accommodation(s)?
 fields:
   - It is for: request_subject
     input type: radio
@@ -359,7 +359,7 @@ fields:
       - managing stress: stress
       - working: working
       - lifting objects: lifting
-      - other (describe how impaired): other
+      - other (describe on another screen): other
 ---
 id: description of other difficulty
 question: |
@@ -627,6 +627,11 @@ review:
       ${ item.mailing_address.block() }
       
       % endfor
+  - Edit: 
+      - is_subsidized       
+    button: |
+      **Your housing is subsidized**:
+      ${ yesno(is_subsidized) }    
   - Edit: request_subject
     button: |
       **Accommodations are for**:
@@ -721,7 +726,7 @@ review:
       Yes. ${ custom_change } ${ custom_justification } 
       % else:
       No
-      % endif 
+      % endif   
 ---
 continue button field: users.revisit
 question: |
