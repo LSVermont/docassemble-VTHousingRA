@@ -5,19 +5,22 @@ include:
   - docassemble.ALToolbox:display_template.yml
   - docassemble.VTSharedYMLFile:VTSharedYMLFile.yml
 ---
+features:
+  css: test.css
+---
 metadata:
   title: >-
     Ask landlord for an accommodation due to disability
   short title: >-
     Ask landlord for an accommodation
   description: |-
-    This tool helps a tenant write a letter to a landlord to request a reasonable accommodation related to a disability.
+    This tool helps a tenant write a letter to a landlord or property manager to request a reasonable accommodation related to a disability.
   can_I_use_this_form: |
-    You can use this form if you or someone in your household has a disability and you need a reasonable accommodation from your landlord.
+    You can use this form if you or someone in your household has a disability and you need a reasonable accommodation from your landlord or property manager.
   before_you_start: |
     Before you start, gather the name and address of your landlord or property manager.
   when_you_are_finished: |
-    After you finish, download and sign your letter. Then send it to your landlord by tenant portal, email, or mail. Keep a copy for your records.
+    After you finish, download and sign your letter. Then send it to your landlord or property manager by email, mail or tenant portal. Keep a copy for your records.
   
   maturity: production
   estimated_completion_minutes: 10
@@ -60,7 +63,7 @@ code: |
 ---
 objects:
   - users: ALPeopleList.using(ask_number=True,target_number=1)
-  - landlords: ALPeopleList.using(ask_number=True,target_number=1) 
+  - landlords: ALPeopleList.using(ask_number=True,target_number=1,complete_attribute='complete') 
 ---
 sections:
   - intro: Introduction
@@ -97,10 +100,12 @@ code: |
   set_progress(40)
   if is_custom == True:
     custom_change
-  if defined('custom_change'):
-    custom_preview
+
   request_body
   nav.set_section("about_you")
+  difficulties
+  if difficulties["lifting"]:
+    weight
   users.gather()
   set_parts(subtitle=str(users))
   users[0].address.address
@@ -109,7 +114,7 @@ code: |
   nav.set_section("about_landlord")
   landlords.gather()
   set_parts(subtitle=str(landlords))
-  landlords[0].address.address
+  landlords[0].mailing_address.address
   set_progress(60)
   nav.set_section("review_VTHousingRA")
   nav.set_section("sign")
@@ -144,7 +149,7 @@ subquestion: |
   
   <p>${ intro_vtcourtforms_3_steps }</p>
   
-  <i class="fas fa-file-text fa-2x"></i> This tool helps you write a letter to your landlord to request a reasonable accommodation related to a disability.
+  <i class="fas fa-file-text fa-2x"></i> This tool helps you write a letter to your landlord or property manager to request a reasonable accommodation related to a disability.
 
   You can use this tool if you or someone in your home has a disability and you need a change to rules, policies or services in your housing.
   
@@ -225,11 +230,17 @@ id: Accommodation requests
 question: |
   What types of accommodations do you need?
 fields:
-  - "Accessible shower or bath": is_bath
+  - "Accessible shower or bathtub": is_bathroom
     datatype: yesno
+  - "Shower": is_shower
+    datatype: yesno
+    show if: is_bathroom
+  - "Bathtub": is_tub
+    datatype: yesno
+    show if: is_bathroom
   - "I live in subsidized housing": is_subsidized
     datatype: yesnoradio
-    show if: is_bath
+    show if: is_bathroom
   - "Ramp": is_ramp
     datatype: yesno
   - "I live in subsidized housing": is_subsidized
@@ -246,7 +257,7 @@ fields:
   - "Something else. (You can describe it in an upcoming screen.)": is_custom
     datatype: yesno
 validation code: |
-  if not (is_animal or is_ramp or is_parking or is_bath or is_rent_due or is_custom):
+  if not (is_animal or is_ramp or is_parking or is_bathroom or is_rent_due or is_custom):
     validation_error("Select at least one.")
 ---
 code: |
@@ -272,6 +283,10 @@ code: |
 id: Fixed income date
 question: Date for paying rent
 fields: 
+  - "On which day of the month is your rent due now? Enter day of the month as a number.": duedate
+    datatype: integer
+    min: 1
+    max: 31
   - "On which day of the month do you get a disability check or other fixed income? Enter day of the month as a number.": paydate
     datatype: integer
     min: 1
@@ -297,17 +312,54 @@ fields:
       Example: I need this because my child cannot hear the doorbell due to a disability.
       Write a complete sentence.
 ---
-id: custom preview
-continue button field: custom_preview
+id: type of disability
 question: |
-  Preview your accommodation request
-subquestion: |
-  Here is a preview of the accommodation request you entered: 
-  
-  **${ fix_punctuation(custom_body) }**
-
-  Is this correct?  If yes, click Next. If no, click Undo and edit your request.
-back button: True
+  Difficulty with activities of daily living
+fields:
+  - Which of these are hard to do?: difficulties
+    datatype: checkboxes
+    choices:
+      - caring for yourself: caring
+      - performing manual tasks: manual
+      - walking: walking
+      - running: running
+      - seeing: seeing
+      - hearing: hearing
+      - speaking: speaking
+      - breathing: breathing
+      - learning: learning
+      - relating to others: relating
+      - sleeping: sleeping
+      - thinking: thinking
+      - reading: reading
+      - writing: writing
+      - understanding: understanding
+      - planning: planning
+      - managing stress: stress
+      - working: working
+      - lifting objects: lifting
+      - other (specify how impaired): other
+---
+id: type of disability
+question: |
+  Difficulty with lifting
+fields:
+  - It is hard for you to lift how many pounds?: weight
+    datatype: integer
+    min: 1
+    max: 100
+---
+#id: custom preview
+#continue button field: custom_preview
+#question: |
+#  Preview your accommodation request
+#subquestion: |
+#  Here is a preview of the accommodation request you entered: 
+#  
+#  **${ fix_punctuation(custom_body) }**
+#
+#  Is this correct?  If yes, click Next. If no, click Undo and edit your request.
+#back button: True
 ---
 id: gather users street address
 sets:
@@ -360,7 +412,39 @@ validation code: |
       (not showifdef('users[0].email')) and \
       (not showifdef('users1_work_phone_number'))):
     validation_error(word("You need to provide at least one contact method."), field="users[0].other_contact_method")
-
+---
+id: name of landlord
+sets:
+  - landlords[i].name.first
+  - landlords[i].name.last
+  - landlords[i].name.middle
+  - landlords[i].name.suffix
+  - landlords[i].name_complete
+question: |
+  Name of your landlord or property management company
+fields:
+  - code: |
+      landlords[i].name_fields(person_or_business='unsure')
+---
+code: |
+  landlords[i].mailing_address.address
+  landlords[i].complete = True
+---
+id: landlords mailing address
+generic object: ALIndividual
+question: |
+  What is ${ landlords[0].possessive('mailing address') }?
+fields:
+  - Mailing address: landlords[0].mailing_address.address
+    address autocomplete: True
+  - Unit: landlords[0].mailing_address.unit
+    required: False
+  - City: landlords[0].mailing_address.city
+  - State: landlords[0].mailing_address.state
+    code: states_list()
+    default: VT
+  - Zip or postal code: landlords[0].mailing_address.zip
+    required: False
 ---
 code: |
   custom_body = f"I am requesting { custom_change }. { custom_justification }"
@@ -470,11 +554,11 @@ rows: landlords
 columns:
   - Name: |
       row_item.name.full() if defined("row_item.name.first") else ""
-  - Address: |
-      row_item.address.block() if defined("row_item.address.address") else ""
+  - Mailing Address: |
+      row_item.mailing_address.block() if defined("row_item.mailing_address.address") else ""
 edit:
   - name.first
-  - address.address
+  - mailing_address.address
 confirm: True
 ---
 id: download VTHousingRA
