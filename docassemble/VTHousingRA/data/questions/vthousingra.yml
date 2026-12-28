@@ -324,7 +324,7 @@ fields:
   - Check all that apply: difficulties
     datatype: checkboxes
     choices:
-      - ${"caring for yourself" if request_subject == "me" else "caring for themself"}: caring
+      - caring for self: caring
       - performing manual tasks: manual
       - walking: walking
       - running: running
@@ -353,6 +353,32 @@ fields:
     datatype: integer
     min: 1
     max: 100
+---
+# "!!omap" makes these terms ordered: 
+# their order here will be their same order when shown to users.
+variable name: difficulties_terms
+data: !!omap
+  - caring: "caring for self"
+  - manual: "performing manual tasks"
+  - walking: "walking"
+  - running: "running"
+  - seeing: "seeing"
+  - hearing: "hearing"
+  - speaking: "speaking"
+---
+  #- breathing: breathing
+  #- learning: learning
+  #- relating to others: relating
+  #- sleeping: sleeping
+  #- thinking: thinking
+  #- reading: reading
+  #- writing: writing
+  #- understanding: understanding
+  #- planning: planning
+  #- stress: managing stress
+  #- working: working
+  #- lifting: lifting objects
+  #- other: other
 ---
 #id: custom preview
 #continue button field: custom_preview
@@ -581,7 +607,20 @@ review:
   - Edit: request_subject
     button: |
       **Accommodations are for**:
-      ${"me" if request_subject == "me" else "for someone in my household"}
+      ${"you" if request_subject == "me" else "for someone in your household"}
+
+  - Edit: difficulties
+    button: |
+      **It's hard to do these things:**
+
+      % if len(difficulties.true_values()) > 0:
+      % for difficulty in difficulties.true_values():
+      - ${ difficulties_terms[difficulty] }
+      % endfor
+      % else:
+      Nothing selected
+      % endif
+  
   - Edit: is_custom
     button: |
       **What you need**:
@@ -626,6 +665,9 @@ edit:
   - name.first
   - mailing_address.address
 confirm: True
+---
+
+########################### DOWNLOAD SCREEN ############################
 ---
 id: download VTHousingRA
 event: VTHousingRA_download
